@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1.5
+
+- Fix: in 1.9.1.4 the add-on hung while starting nginx for Ingress, so auto_rx and its web interface never started.
+
 ## 1.9.1.4
 
 - The web interface opens inside Home Assistant (Ingress), including remote access, and can be added to the

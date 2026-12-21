@@ -39,7 +39,11 @@ jobs:
            "apprise_urls":["ntfy://ci-test"],"web_control":false,"debug_logging":false,"manual_config":false}
           EOF
           # No SDR in CI: auto_rx exits after config parsing, we only check the generated file.
-          timeout 90 docker run --rm -v "$PWD/data:/data" -v "$PWD/cfg:/config" radiosonde-addon-test || true
+          timeout 90 docker run --rm -e INGRESS_PORT=8099 -v "$PWD/data:/data" -v "$PWD/cfg:/config" radiosonde-addon-test > run.log 2>&1 || true
+          cat run.log
+          # The launcher must get through Ingress setup and hand over to auto_rx.
+          grep -q "Ingress UI available" run.log
+          grep -q "Starting auto_rx" run.log
           grep -q "uploader_callsign = CI_TEST" data/station.cfg
           grep -q "max_freq = 406.0" data/station.cfg
           grep -q "never_scan = \[401.0\]" data/station.cfg

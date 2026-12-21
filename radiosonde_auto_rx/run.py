@@ -31,7 +31,7 @@ def die(msg):
     sys.exit(1)
 
 
-def supervisor_get(path):
+def supervisor_get(path, quiet=False):
     """GET a Supervisor API endpoint, return its 'data' or None."""
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token:
@@ -44,7 +44,8 @@ def supervisor_get(path):
         with urllib.request.urlopen(req, timeout=10) as resp:
             body = json.load(resp)
     except Exception as exc:  # noqa: BLE001 - any failure just means "not available"
-        log(f"Supervisor API {path} not available: {exc}")
+        if not quiet:
+            log(f"Supervisor API {path} not available: {exc}")
         return None
     # /services/* wraps the payload in {"result": "ok", "data": {...}};
     # /core/api/* returns the Home Assistant response directly.
@@ -98,7 +99,8 @@ def main():
 def start_ingress():
     """Start nginx on the Ingress port Supervisor assigned to this add-on."""
     info = supervisor_get("/addons/self/info") or supervisor_get("/apps/self/info") or {}
-    port = info.get("ingress_port")
+    # INGRESS_PORT is only a fallback for testing outside Home Assistant (CI).
+    port = info.get("ingress_port") or os.environ.get("INGRESS_PORT")
     if not port:
         log("WARNING: no Ingress port from Supervisor; the sidebar/Ingress UI is unavailable. Port 5000 still works.")
         return
@@ -106,10 +108,14 @@ def start_ingress():
         conf = fh.read().replace("__INGRESS_PORT__", str(port))
     with open(NGINX_CONF, "w", encoding="utf-8") as fh:
         fh.write(conf)
-    result = subprocess.run(["nginx", "-c", NGINX_CONF], capture_output=True, text=True)
-    if result.returncode != 0:
-        log(f"WARNING: nginx failed to start, Ingress UI unavailable: {result.stderr.strip()}")
+    check = subprocess.run(["nginx", "-t", "-c", NGINX_CONF], capture_output=True, text=True)
+    if check.returncode != 0:
+        log(f"WARNING: nginx config invalid, Ingress UI unavailable: {check.stderr.strip()}")
         return
+    # Run nginx in the foreground as a child process. Daemonized nginx would keep
+    # captured pipes open and block us; as a child it survives the exec into
+    # auto_rx and tini reaps it.
+    subprocess.Popen(["nginx", "-c", NGINX_CONF, "-g", "daemon off;"], stdin=subprocess.DEVNULL)
     log(f"Ingress UI available (nginx on port {port}).")
 
 
@@ -258,7 +264,7 @@ def apply_mqtt(cfg, opts):
                 "ssl": bool(opts.get("mqtt_ssl")),
             }
         else:
-            mqtt = supervisor_get("/services/mqtt")
+            mqtt = supervisor_get("/services/mqtt", quiet=True)
             if mqtt:
                 log(f"Using MQTT broker from Home Assistant: {mqtt['host']}:{mqtt['port']}")
             else:
