@@ -1,0 +1,69 @@
+name: Radiosonde auto_rx
+version: "1.9.1"
+slug: radiosonde_auto_rx
+description: Automatically track and decode weather balloon radiosondes with an RTL-SDR, upload to SondeHub and publish to MQTT
+url: https://github.com/pkedvessy/ha-addon-radiosonde
+arch:
+  - amd64
+  - aarch64
+  - armv7
+  - i386
+init: false
+startup: application
+boot: auto
+host_network: true
+usb: true
+homeassistant_api: true
+services:
+  - mqtt:want
+map:
+  - addon_config:rw
+webui: "http://[HOST]:[PORT:5000]/"
+ports:
+  5000/tcp: 5000
+ports_description:
+  5000/tcp: auto_rx web interface
+options:
+  callsign: CHANGEME
+  latitude: 0.0
+  longitude: 0.0
+  altitude: 0
+  antenna: 1/4 wave monopole
+  upload_listener_position: true
+  sondehub_enabled: true
+  min_freq: 400.05
+  max_freq: 406.0
+  sdr_device_idx: "0"
+  sdr_gain: -1
+  sdr_ppm: 0
+  sdr_bias: false
+  mqtt_enabled: true
+  mqtt_topic_prefix: sonde/
+  web_control: false
+  debug_logging: false
+  manual_config: false
+schema:
+  callsign: str
+  latitude: float(-90,90)
+  longitude: float(-180,180)
+  altitude: int
+  antenna: str
+  upload_listener_position: bool
+  sondehub_enabled: bool
+  min_freq: float(1,2000)
+  max_freq: float(1,2000)
+  sdr_device_idx: str
+  sdr_gain: float(-1,60)
+  sdr_ppm: int
+  sdr_bias: bool
+  mqtt_enabled: bool
+  mqtt_host: str?
+  mqtt_port: port?
+  mqtt_username: str?
+  mqtt_password: password?
+  mqtt_ssl: bool?
+  mqtt_topic_prefix: str
+  web_control: bool
+  web_password: password?
+  debug_logging: bool
+  manual_config: bool

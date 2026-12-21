@@ -1,0 +1,70 @@
+configuration:
+  callsign:
+    name: Callsign
+    description: Unique station name shown on SondeHub. Must be changed from CHANGEME.
+  latitude:
+    name: Latitude
+    description: Station latitude. Leave latitude and longitude at 0 to use the Home Assistant home location.
+  longitude:
+    name: Longitude
+    description: Station longitude.
+  altitude:
+    name: Altitude
+    description: Antenna altitude in metres. 0 uses the Home Assistant elevation when the location is taken from Home Assistant.
+  antenna:
+    name: Antenna description
+    description: Shown in your station details on SondeHub.
+  upload_listener_position:
+    name: Show station on SondeHub map
+    description: Uploads your station position to SondeHub. Turn off for a portable or private station.
+  sondehub_enabled:
+    name: Upload to SondeHub
+    description: Upload decoded telemetry to tracker.sondehub.org. Please leave this on.
+  min_freq:
+    name: Minimum search frequency (MHz)
+    description: Europe 400.05, Australia 400.05.
+  max_freq:
+    name: Maximum search frequency (MHz)
+    description: Europe 406.0, Australia 403.0, New Zealand 404.0.
+  sdr_device_idx:
+    name: RTL-SDR device index / serial
+    description: 0 for a single dongle. Use the serial number if several dongles are connected.
+  sdr_gain:
+    name: SDR gain (dB)
+    description: -1 for automatic gain control.
+  sdr_ppm:
+    name: Frequency correction (ppm)
+    description: Frequency offset of your dongle. TCXO dongles can usually use 0.
+  sdr_bias:
+    name: Bias tee
+    description: Powers an LNA through the coax. Only enable if your hardware needs it.
+  mqtt_enabled:
+    name: Publish to MQTT
+    description: Publishes telemetry to <prefix><serial>. Uses the Mosquitto add-on automatically unless a broker is set below.
+  mqtt_host:
+    name: MQTT host (optional)
+    description: Only needed for an external broker.
+  mqtt_port:
+    name: MQTT port (optional)
+  mqtt_username:
+    name: MQTT username (optional)
+  mqtt_password:
+    name: MQTT password (optional)
+  mqtt_ssl:
+    name: MQTT over TLS (optional)
+  mqtt_topic_prefix:
+    name: MQTT topic prefix
+    description: Telemetry goes to <prefix><serial>, for example sonde/X1234567.
+  web_control:
+    name: Allow control from the web interface
+    description: Lets you start and stop decoders from the web interface. Needs a web password.
+  web_password:
+    name: Web interface password
+    description: Sent in clear text over HTTP. Don't reuse a real password.
+  debug_logging:
+    name: Debug logging
+  manual_config:
+    name: Manual configuration
+    description: Ignore the options above and run with station.cfg from the add-on config folder exactly as written.
+network:
+  5000/tcp: auto_rx web interface
