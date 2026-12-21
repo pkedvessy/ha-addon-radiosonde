@@ -6,11 +6,7 @@ url: https://github.com/pkedvessy/ha-addon-radiosonde
 arch:
   - amd64
   - aarch64
-  - armv7
-  - i386
 init: false
-startup: application
-boot: auto
 host_network: true
 usb: true
 homeassistant_api: true

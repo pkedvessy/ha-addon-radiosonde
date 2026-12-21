@@ -9,7 +9,7 @@ jobs:
   addon-linter:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run Home Assistant add-on linter
         uses: frenck/action-addon-linter@v2
         with:
@@ -18,7 +18,7 @@ jobs:
   test-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build add-on image (amd64)
         run: |
           BASE=$(grep 'amd64:' radiosonde_auto_rx/build.yaml | head -1 | awk '{print $2}')
