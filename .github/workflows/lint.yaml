@@ -29,7 +29,7 @@ jobs:
           cat > data/options.json <<'EOF'
           {"callsign":"CI_TEST","latitude":46.25,"longitude":20.15,"sondehub_enabled":false,
            "sdr_type":"RTLSDR","sdrs":[{"device_idx":"00000002","gain":38.6},{"device_idx":"00000003"}],
-           "min_freq":400.05,"max_freq":406.0,"never_scan":[401.0],"always_scan":[402.7],
+           "min_freq":400.05,"max_freq":406.0,"never_scan":["401"],"always_scan":["402.7"],
            "always_decode":[{"frequency":402.5,"type":"RS41"}],"exclude_types":["IMET1AB"],
            "mqtt_enabled":false,"email":{"enabled":false},"apprise":{"enabled":true},
            "apprise_urls":["ntfy://ci-test"],"web_control":false,"debug_logging":false,"manual_config":false}

@@ -29,7 +29,7 @@ Every setting that takes a list in `station.cfg` can be set as a list in the UI:
 | UI option | What it is |
 | --- | --- |
 | `sdrs` | One entry per RTL-SDR (`device_idx`, `gain`, `ppm`, `bias`). With several dongles, give each a unique serial with `rtl_eeprom -s 00000002` and use the serials, not `0`. |
-| `only_scan`, `never_scan`, `always_scan` | Frequency lists in MHz, e.g. `402.5`. **always_scan** is checked first on every run, **never_scan** is ignored (spurs, interference), **only_scan** disables the band search entirely. |
+| `only_scan`, `never_scan`, `always_scan` | Frequency lists in MHz: type a value such as `402.5` and press Enter to add it, then the next one. Use a dot, not a comma. **always_scan** is checked first on every run, **never_scan** is ignored (spurs, interference), **only_scan** disables the band search entirely. |
 | `always_decode` | Permanent decoders: `frequency` + sonde `type`. Each entry occupies one SDR, so you need more SDRs than entries, or a network SDR. |
 | `exclude_types` | Sonde types to skip during detection. |
 | `email_to` | E-mail recipients (with the `email` group enabled). |
@@ -38,7 +38,7 @@ Every setting that takes a list in `station.cfg` can be set as a list in the UI:
 Network SDRs: set `sdr_type` to `SpyServer` or `KA9Q`, plus `sdr_hostname` (and `sdr_port` for SpyServer)
 and `sdr_quantity` for the number of parallel tasks. The `sdrs` list is ignored then.
 
-In the UI, lists of grouped fields such as `sdrs` and `always_decode` may show as a YAML editor, for example:
+`sdrs` and `always_decode` show as a list of entries in the UI. In YAML mode (⋮ → Edit in YAML) they look like this:
 
 ```yaml
 - device_idx: "00000002"

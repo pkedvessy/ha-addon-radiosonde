@@ -1,5 +1,5 @@
 name: Radiosonde auto_rx
-version: "1.9.1.2"
+version: "1.9.1.3"
 slug: radiosonde_auto_rx
 description: Automatically track and decode weather balloon radiosondes with an RTL-SDR, upload to SondeHub and publish to MQTT
 url: https://github.com/pkedvessy/ha-addon-radiosonde
@@ -65,11 +65,11 @@ schema:
   min_freq: float(1,2000)
   max_freq: float(1,2000)
   only_scan:
-    - float(1,2000)?
+    - match(^[0-9]{1,4}(\.[0-9]+)?$)?
   never_scan:
-    - float(1,2000)?
+    - match(^[0-9]{1,4}(\.[0-9]+)?$)?
   always_scan:
-    - float(1,2000)?
+    - match(^[0-9]{1,4}(\.[0-9]+)?$)?
   always_decode:
     - frequency: float(1,2000)
       type: list(RS41|RS92|DFM|M10|M20|IMET|IMETWIDE|IMET5|MK2LMS|LMS6|MEISEI|MRZ|MTS01|WXR301)

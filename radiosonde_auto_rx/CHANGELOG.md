@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1.3
+
+- Fix: `only_scan`, `never_scan` and `always_scan` showed a single number box in the UI, because the
+  Home Assistant frontend can't show lists of numbers. They are now lists of values you add one by one, checked to be
+  valid frequencies (e.g. `402.5`).
+
 ## 1.9.1.2
 
 - Optional settings are now really optional in the UI. Left empty, they keep the value from station.cfg.
