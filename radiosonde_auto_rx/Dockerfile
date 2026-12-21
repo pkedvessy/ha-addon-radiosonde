@@ -4,7 +4,7 @@ FROM ${BUILD_FROM}
 # nginx translates Home Assistant Ingress (X-Ingress-Path) into the
 # X-Forwarded-Prefix header that auto_rx's web server already understands.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx-light \
+    && apt-get install -y --no-install-recommends nginx \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/*
 
 # The upstream image already contains auto_rx, the decoders, librtlsdr

@@ -1,5 +1,5 @@
 name: Radiosonde auto_rx
-version: "1.9.1.5"
+version: "1.9.1.6"
 slug: radiosonde_auto_rx
 description: Automatically track and decode weather balloon radiosondes with an RTL-SDR, upload to SondeHub and publish to MQTT
 url: https://github.com/pkedvessy/ha-addon-radiosonde

@@ -36,6 +36,13 @@ http {
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-Prefix $http_x_ingress_path;
 
+            # Home Assistant serves Ingress pages with "Referrer-Policy: no-referrer",
+            # and OpenStreetMap blocks map tiles requested without a Referer.
+            # Re-allow the origin only (never the Ingress token path).
+            proxy_set_header Accept-Encoding "";
+            sub_filter '<head>' '<head><meta name="referrer" content="strict-origin-when-cross-origin">';
+            sub_filter_once on;
+
             proxy_buffering off;
             proxy_read_timeout 1h;
         }

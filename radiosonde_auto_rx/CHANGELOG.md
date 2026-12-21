@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1.6
+
+- Fix: map tiles showed "Access blocked" (HTTP 403) in the Home Assistant web UI. Home Assistant sends
+  pages with no referrer, and OpenStreetMap rejects tile requests without one. The page now sends only your
+  Home Assistant address as referrer, never the private Ingress link.
+
 ## 1.9.1.5
 
 - Fix: in 1.9.1.4 the add-on hung while starting nginx for Ingress, so auto_rx and its web interface never started.
