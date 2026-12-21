@@ -27,14 +27,18 @@ jobs:
         run: |
           mkdir -p data cfg
           cat > data/options.json <<'EOF'
-          {"callsign":"CI_TEST","latitude":46.25,"longitude":20.15,"altitude":80,
-           "antenna":"test","upload_listener_position":false,"sondehub_enabled":false,
-           "min_freq":400.05,"max_freq":406.0,"only_scan":[],"never_scan":[401.0],"always_scan":[402.7],"rx_timeout":120,"sdr_device_idx":"0","sdr_gain":-1,
-           "sdr_ppm":0,"sdr_bias":false,"mqtt_enabled":false,"mqtt_topic_prefix":"sonde/",
-           "web_control":false,"debug_logging":false,"manual_config":false}
+          {"callsign":"CI_TEST","latitude":46.25,"longitude":20.15,"sondehub_enabled":false,
+           "sdr_type":"RTLSDR","sdrs":[{"device_idx":"00000002","gain":38.6},{"device_idx":"00000003"}],
+           "min_freq":400.05,"max_freq":406.0,"never_scan":[401.0],"always_scan":[402.7],
+           "always_decode":[{"frequency":402.5,"type":"RS41"}],"exclude_types":["IMET1AB"],
+           "mqtt_enabled":false,"email":{"enabled":false},"apprise":{"enabled":true},
+           "apprise_urls":["ntfy://ci-test"],"web_control":false,"debug_logging":false,"manual_config":false}
           EOF
           # No SDR in CI: auto_rx exits after config parsing, we only check the generated file.
           timeout 90 docker run --rm -v "$PWD/data:/data" -v "$PWD/cfg:/config" radiosonde-addon-test || true
           grep -q "uploader_callsign = CI_TEST" data/station.cfg
           grep -q "max_freq = 406.0" data/station.cfg
           grep -q "never_scan = \[401.0\]" data/station.cfg
+          grep -q "sdr_quantity = 2" data/station.cfg
+          grep -q 'always_decode = \[\[402.5, "RS41"\]\]' data/station.cfg
+          grep -q 'apprise_urls = \["ntfy://ci-test"\]' data/station.cfg

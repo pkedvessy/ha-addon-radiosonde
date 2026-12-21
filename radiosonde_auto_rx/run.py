@@ -90,62 +90,140 @@ def main():
     os.execvp(args[0], args)
 
 
+def present(value):
+    """True when an optional option was actually filled in."""
+    if value is None:
+        return False
+    if isinstance(value, (str, list, dict)) and len(value) == 0:
+        return False
+    return True
+
+
+def set_if(cfg, section, key, value):
+    """Set an optional option only when the user filled it in."""
+    if present(value):
+        set_opt(cfg, section, key, value)
+
+
+def get_cfg(cfg, section, key, default=None):
+    if cfg.has_option(section, key):
+        return cfg.get(section, key)
+    return default
+
+
 def apply_options(cfg, opts):
-    # --- Station identity -------------------------------------------------
+    apply_station(cfg, opts)
+    apply_sdrs(cfg, opts)
+    apply_scanning(cfg, opts)
+    apply_mqtt(cfg, opts)
+    apply_notifications(cfg, opts, "email")
+    apply_notifications(cfg, opts, "apprise")
+    apply_web(cfg, opts)
+
+
+# --- Station identity and location ----------------------------------------
+def apply_station(cfg, opts):
     callsign = opts["callsign"].strip()
     if not callsign or callsign.upper() == "CHANGEME":
         die("Set a unique 'callsign' in the add-on configuration first.")
     set_opt(cfg, "habitat", "uploader_callsign", callsign)
-    set_opt(cfg, "habitat", "uploader_antenna", opts["antenna"])
-    set_opt(cfg, "habitat", "upload_listener_position", opts["upload_listener_position"])
+    set_if(cfg, "habitat", "uploader_antenna", opts.get("antenna"))
+    set_if(cfg, "habitat", "upload_listener_position", opts.get("upload_listener_position"))
     set_opt(cfg, "sondehub", "sondehub_enabled", opts["sondehub_enabled"])
 
-    # --- Location: fall back to the Home Assistant home location ---------
-    lat, lon, alt = opts["latitude"], opts["longitude"], opts["altitude"]
-    if lat == 0 and lon == 0:
-        ha = supervisor_get("/core/api/config") or {}
-        if "latitude" in ha and "longitude" in ha:
-            lat, lon = ha["latitude"], ha["longitude"]
-            if alt == 0:
-                alt = ha.get("elevation", 0)
-            log("Using the Home Assistant home location as station position.")
+    lat, lon, alt = opts.get("latitude"), opts.get("longitude"), opts.get("altitude")
+    if lat is None or lon is None:
+        # Not set in the UI: use station.cfg, unless that is still 0,0.
+        file_lat = float(get_cfg(cfg, "location", "station_lat", 0) or 0)
+        file_lon = float(get_cfg(cfg, "location", "station_lon", 0) or 0)
+        if file_lat != 0 or file_lon != 0:
+            lat, lon = file_lat, file_lon
         else:
-            log("WARNING: station position is 0,0 - set latitude/longitude.")
+            ha = supervisor_get("/core/api/config") or {}
+            if "latitude" in ha and "longitude" in ha:
+                lat, lon = ha["latitude"], ha["longitude"]
+                if alt is None:
+                    alt = ha.get("elevation")
+                log("Using the Home Assistant home location as station position.")
+            else:
+                die("No station position: set latitude and longitude.")
     set_opt(cfg, "location", "station_lat", lat)
     set_opt(cfg, "location", "station_lon", lon)
-    set_opt(cfg, "location", "station_alt", alt)
+    set_if(cfg, "location", "station_alt", alt)
 
-    # --- SDR (single RTL-SDR; use manual_config for more) ----------------
+
+# --- SDRs -----------------------------------------------------------------
+def apply_sdrs(cfg, opts):
+    sdr_type = opts["sdr_type"]
+    set_opt(cfg, "sdr", "sdr_type", sdr_type)
+
+    if sdr_type == "RTLSDR":
+        sdrs = opts.get("sdrs") or []
+        if not sdrs:
+            die("Add at least one SDR under 'sdrs'.")
+        ids = [str(s["device_idx"]).strip() for s in sdrs]
+        if len(set(ids)) != len(ids):
+            die(f"Each SDR needs a unique device_idx, got {ids}.")
+        if len(sdrs) > 1 and any(i in ("0", "00000000", "00000001") for i in ids):
+            die(
+                "With more than one RTL-SDR, give each dongle a unique serial number "
+                "(rtl_eeprom -s 00000002) and use the serials as device_idx, not 0."
+            )
+
+        # Rewrite the [sdr_N] sections, falling back to the old values per field.
+        old = {}
+        for section in [s for s in cfg.sections() if s.startswith("sdr_")]:
+            old[section] = dict(cfg.items(section))
+            cfg.remove_section(section)
+        for n, sdr in enumerate(sdrs, start=1):
+            section = f"sdr_{n}"
+            prev = old.get(section, {})
+            set_opt(cfg, section, "device_idx", ids[n - 1])
+            for key, default in (("gain", -1), ("ppm", 0), ("bias", False)):
+                value = sdr.get(key)
+                set_opt(cfg, section, key, value if value is not None else prev.get(key, default))
+        set_opt(cfg, "sdr", "sdr_quantity", len(sdrs))
+        log(f"Using {len(sdrs)} RTL-SDR(s): {', '.join(ids)}")
+    else:
+        host = opts.get("sdr_hostname") or get_cfg(cfg, "sdr", "sdr_hostname")
+        if not host or host == "localhost":
+            die(f"sdr_type {sdr_type} needs 'sdr_hostname' (the {sdr_type} server).")
+        set_opt(cfg, "sdr", "sdr_hostname", host)
+        set_if(cfg, "sdr", "sdr_port", opts.get("sdr_port"))
+        set_if(cfg, "sdr", "sdr_quantity", opts.get("sdr_quantity"))
+        log(f"Using {sdr_type} at {host}; the 'sdrs' list is ignored for network SDRs.")
+
+
+# --- Scanning -------------------------------------------------------------
+def apply_scanning(cfg, opts):
     if opts["min_freq"] >= opts["max_freq"]:
         die("min_freq must be lower than max_freq.")
-    set_opt(cfg, "sdr", "sdr_type", "RTLSDR")
-    set_opt(cfg, "sdr", "sdr_quantity", 1)
-    set_opt(cfg, "sdr_1", "device_idx", opts["sdr_device_idx"])
-    set_opt(cfg, "sdr_1", "gain", opts["sdr_gain"])
-    set_opt(cfg, "sdr_1", "ppm", opts["sdr_ppm"])
-    set_opt(cfg, "sdr_1", "bias", opts["sdr_bias"])
     set_opt(cfg, "search_params", "min_freq", opts["min_freq"])
     set_opt(cfg, "search_params", "max_freq", opts["max_freq"])
-    set_opt(cfg, "search_params", "rx_timeout", opts.get("rx_timeout", 180))
+    set_if(cfg, "search_params", "rx_timeout", opts.get("rx_timeout"))
+
     for key in ("only_scan", "never_scan", "always_scan"):
-        freqs = [float(f) for f in opts.get(key) or []]
-        set_opt(cfg, "search_params", key, json.dumps(freqs))
-    if opts.get("only_scan"):
+        if present(opts.get(key)):
+            set_opt(cfg, "search_params", key, json.dumps([float(f) for f in opts[key]]))
+    if present(opts.get("only_scan")):
         log(f"only_scan is set: the peak search is skipped, scanning only {opts['only_scan']} MHz.")
 
-    # --- Web interface ----------------------------------------------------
-    set_opt(cfg, "web", "web_host", "0.0.0.0")
-    set_opt(cfg, "web", "web_port", 5000)
-    web_password = opts.get("web_password") or ""
-    if opts["web_control"] and not web_password:
-        die("web_control needs a web_password.")
-    set_opt(cfg, "web", "web_control", opts["web_control"])
-    set_opt(cfg, "web", "web_password", web_password or "none")
+    always_decode = opts.get("always_decode") or []
+    if always_decode:
+        entries = [[float(d["frequency"]), d["type"]] for d in always_decode]
+        set_opt(cfg, "search_params", "always_decode", json.dumps(entries))
+        if opts["sdr_type"] == "RTLSDR" and len(entries) >= len(opts.get("sdrs") or []):
+            log(
+                "WARNING: always_decode keeps one SDR busy per entry. "
+                "Add more SDRs than always_decode entries, or nothing is left for scanning."
+            )
 
-    # --- Logging ----------------------------------------------------------
-    set_opt(cfg, "logging", "enable_debug_logging", opts["debug_logging"])
+    if present(opts.get("exclude_types")):
+        set_opt(cfg, "advanced", "exclude_types", json.dumps(opts["exclude_types"]))
 
-    # --- MQTT: explicit broker, else the Mosquitto add-on -----------------
+
+# --- MQTT: explicit broker, else the Mosquitto add-on ---------------------
+def apply_mqtt(cfg, opts):
     mqtt = None
     if opts["mqtt_enabled"]:
         if opts.get("mqtt_host"):
@@ -169,9 +247,58 @@ def apply_options(cfg, opts):
         set_opt(cfg, "mqtt", "mqtt_use_ssl", bool(mqtt.get("ssl")))
         set_opt(cfg, "mqtt", "mqtt_username", mqtt.get("username") or "")
         set_opt(cfg, "mqtt", "mqtt_password", mqtt.get("password") or "")
-        set_opt(cfg, "mqtt", "mqtt_topic_prefix", opts["mqtt_topic_prefix"])
+        set_if(cfg, "mqtt", "mqtt_topic_prefix", opts.get("mqtt_topic_prefix"))
     else:
         set_opt(cfg, "mqtt", "mqtt_enabled", False)
+
+
+# --- E-mail and Apprise notifications -------------------------------------
+NOTIFY_KEYS = (
+    "launch_notifications",
+    "landing_notifications",
+    "encrypted_sonde_notifications",
+    "error_notifications",
+    "landing_range_threshold",
+    "landing_altitude_threshold",
+)
+EMAIL_KEYS = ("smtp_server", "smtp_port", "smtp_authentication", "smtp_login", "smtp_password", "from")
+
+
+def apply_notifications(cfg, opts, kind):
+    group = opts.get(kind) or {}
+    enabled = bool(group.get("enabled"))
+    set_opt(cfg, kind, f"{kind}_enabled", enabled)
+    if not enabled:
+        return
+
+    keys = NOTIFY_KEYS + (EMAIL_KEYS if kind == "email" else ())
+    for key in keys:
+        set_if(cfg, kind, key, group.get(key))
+
+    if kind == "email":
+        if present(opts.get("email_to")):
+            set_opt(cfg, "email", "to", ";".join(opts["email_to"]))
+        to = get_cfg(cfg, "email", "to", "")
+        if not to or to == "someone@example.com":
+            die("E-mail notifications are on: add at least one address to 'email_to'.")
+    else:
+        if present(opts.get("apprise_urls")):
+            set_opt(cfg, "apprise", "apprise_urls", json.dumps(opts["apprise_urls"]))
+        urls = get_cfg(cfg, "apprise", "apprise_urls", "[]")
+        if urls.strip() in ("", "[]"):
+            die("Apprise notifications are on: add at least one URL to 'apprise_urls'.")
+
+
+# --- Web interface and logging --------------------------------------------
+def apply_web(cfg, opts):
+    set_opt(cfg, "web", "web_host", "0.0.0.0")
+    set_opt(cfg, "web", "web_port", 5000)
+    web_password = opts.get("web_password") or ""
+    if opts["web_control"] and not web_password:
+        die("web_control needs a web_password.")
+    set_opt(cfg, "web", "web_control", opts["web_control"])
+    set_opt(cfg, "web", "web_password", web_password or "none")
+    set_opt(cfg, "logging", "enable_debug_logging", opts["debug_logging"])
 
 
 if __name__ == "__main__":

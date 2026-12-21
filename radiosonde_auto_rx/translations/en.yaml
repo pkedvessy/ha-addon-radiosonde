@@ -4,22 +4,48 @@ configuration:
     description: Unique station name shown on SondeHub. Must be changed from CHANGEME.
   latitude:
     name: Latitude
-    description: Station latitude. Leave latitude and longitude at 0 to use the Home Assistant home location.
+    description: Station latitude. Leave latitude and longitude empty to use station.cfg, or the Home Assistant home location if that is still 0,0.
   longitude:
     name: Longitude
     description: Station longitude.
   altitude:
-    name: Altitude
-    description: Antenna altitude in metres. 0 uses the Home Assistant elevation when the location is taken from Home Assistant.
+    name: Altitude (m)
+    description: Antenna altitude. Empty uses station.cfg, or the Home Assistant elevation when the HA location is used.
   antenna:
     name: Antenna description
     description: Shown in your station details on SondeHub.
   upload_listener_position:
     name: Show station on SondeHub map
-    description: Uploads your station position to SondeHub. Turn off for a portable or private station.
+    description: Turn off for a portable or private station.
   sondehub_enabled:
     name: Upload to SondeHub
     description: Upload decoded telemetry to tracker.sondehub.org. Please leave this on.
+
+  sdr_type:
+    name: SDR type
+    description: RTLSDR for USB dongles, or SpyServer / KA9Q for a network SDR server.
+  sdrs:
+    name: RTL-SDR dongles
+    description: One entry per dongle. With a single dongle use device_idx 0. With several, give each a unique serial (rtl_eeprom -s 00000002) and use the serials. Gain -1 is automatic. Unset fields keep the station.cfg value.
+    fields:
+      device_idx:
+        name: Device index / serial
+      gain:
+        name: Gain (dB, -1 = auto)
+      ppm:
+        name: Frequency correction (ppm)
+      bias:
+        name: Bias tee
+  sdr_hostname:
+    name: Network SDR host
+    description: SpyServer or KA9Q server hostname. Only used when SDR type is SpyServer or KA9Q.
+  sdr_port:
+    name: Network SDR port
+    description: SpyServer port (default 5555). Not used by KA9Q.
+  sdr_quantity:
+    name: Parallel network SDR tasks
+    description: How many scan/decode tasks to run on the network SDR. Around 5 on a Raspberry Pi 4.
+
   min_freq:
     name: Minimum search frequency (MHz)
     description: Europe 400.05, Australia 400.05.
@@ -28,45 +54,103 @@ configuration:
     description: Europe 406.0, Australia 403.0, New Zealand 404.0.
   only_scan:
     name: Only scan these frequencies (MHz)
-    description: If set, auto_rx scans only these frequencies and skips the peak search, e.g. 402.5. Leave empty for normal scanning.
+    description: If set, auto_rx scans only these frequencies and skips the peak search.
   never_scan:
     name: Never scan these frequencies (MHz)
     description: Frequencies dropped from the detected peaks, for known spurs or interference.
   always_scan:
     name: Always scan these frequencies (MHz)
-    description: Checked at the start of every scan run, e.g. your local launch site's usual frequency. Other frequencies are still searched.
+    description: Checked at the start of every scan run, e.g. your local launch site's usual frequency.
+  always_decode:
+    name: Always-running decoders
+    description: Permanent decoders on fixed frequencies. Each one keeps an SDR busy, so this needs more SDRs than entries (or a network SDR).
+    fields:
+      frequency:
+        name: Frequency (MHz)
+      type:
+        name: Sonde type
+  exclude_types:
+    name: Exclude sonde types
+    description: Sonde types to ignore during detection. Empty keeps the default (IMET1AB, C34C50). Only change this if you know why.
   rx_timeout:
     name: Receive timeout (s)
-    description: Seconds without valid data before a decoder stops and scanning resumes.
-  sdr_device_idx:
-    name: RTL-SDR device index / serial
-    description: 0 for a single dongle. Use the serial number if several dongles are connected.
-  sdr_gain:
-    name: SDR gain (dB)
-    description: -1 for automatic gain control.
-  sdr_ppm:
-    name: Frequency correction (ppm)
-    description: Frequency offset of your dongle. TCXO dongles can usually use 0.
-  sdr_bias:
-    name: Bias tee
-    description: Powers an LNA through the coax. Only enable if your hardware needs it.
+    description: Seconds without valid data before a decoder stops and scanning resumes. Default 180.
+
   mqtt_enabled:
     name: Publish to MQTT
     description: Publishes telemetry to <prefix><serial>. Uses the Mosquitto add-on automatically unless a broker is set below.
   mqtt_host:
-    name: MQTT host (optional)
+    name: MQTT host
     description: Only needed for an external broker.
   mqtt_port:
-    name: MQTT port (optional)
+    name: MQTT port
   mqtt_username:
-    name: MQTT username (optional)
+    name: MQTT username
   mqtt_password:
-    name: MQTT password (optional)
+    name: MQTT password
   mqtt_ssl:
-    name: MQTT over TLS (optional)
+    name: MQTT over TLS
   mqtt_topic_prefix:
     name: MQTT topic prefix
-    description: Telemetry goes to <prefix><serial>, for example sonde/X1234567.
+    description: Default sonde/, so telemetry goes to sonde/<serial>.
+
+  email:
+    name: E-mail notifications
+    description: Launch, nearby landing and encrypted sonde alerts by e-mail. Recipients go in 'E-mail recipients'.
+    fields:
+      enabled:
+        name: Enabled
+      smtp_server:
+        name: SMTP server
+      smtp_port:
+        name: SMTP port
+        description: Usually 465 for SSL, 587 for TLS.
+      smtp_authentication:
+        name: SMTP security
+      smtp_login:
+        name: SMTP login
+      smtp_password:
+        name: SMTP password
+      from:
+        name: From address
+      launch_notifications:
+        name: Notify on new sondes
+      landing_notifications:
+        name: Notify on nearby landings
+      encrypted_sonde_notifications:
+        name: Notify on encrypted sondes
+      error_notifications:
+        name: Notify on critical errors
+      landing_range_threshold:
+        name: Landing range (km)
+      landing_altitude_threshold:
+        name: Landing altitude threshold (m)
+  email_to:
+    name: E-mail recipients
+    description: One or more addresses for e-mail notifications.
+
+  apprise:
+    name: Apprise notifications
+    description: Same alerts through Telegram, Discord, ntfy, Pushover and other services. Service URLs go in 'Apprise URLs'.
+    fields:
+      enabled:
+        name: Enabled
+      launch_notifications:
+        name: Notify on new sondes
+      landing_notifications:
+        name: Notify on nearby landings
+      encrypted_sonde_notifications:
+        name: Notify on encrypted sondes
+      error_notifications:
+        name: Notify on critical errors
+      landing_range_threshold:
+        name: Landing range (km)
+      landing_altitude_threshold:
+        name: Landing altitude threshold (m)
+  apprise_urls:
+    name: Apprise URLs
+    description: One URL per service, e.g. tgram://bot_token/chat_id. See appriseit.com/url-builder.
+
   web_control:
     name: Allow control from the web interface
     description: Lets you start and stop decoders from the web interface. Needs a web password.
@@ -77,6 +161,6 @@ configuration:
     name: Debug logging
   manual_config:
     name: Manual configuration
-    description: Ignore the options above and run with station.cfg from the add-on config folder exactly as written.
+    description: Ignore all options above and run with station.cfg from the add-on config folder exactly as written.
 network:
   5000/tcp: auto_rx web interface

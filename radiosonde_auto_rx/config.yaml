@@ -1,5 +1,5 @@
 name: Radiosonde auto_rx
-version: "1.9.1.1"
+version: "1.9.1.2"
 slug: radiosonde_auto_rx
 description: Automatically track and decode weather balloon radiosondes with an RTL-SDR, upload to SondeHub and publish to MQTT
 url: https://github.com/pkedvessy/ha-addon-radiosonde
@@ -19,57 +19,104 @@ ports:
   5000/tcp: 5000
 ports_description:
   5000/tcp: auto_rx web interface
+
+# Only the settings every station needs have defaults here. Everything else is
+# optional: when left empty, the value in station.cfg is used.
 options:
   callsign: CHANGEME
-  latitude: 0.0
-  longitude: 0.0
-  altitude: 0
-  antenna: 1/4 wave monopole
-  upload_listener_position: true
-  sondehub_enabled: true
+  sdr_type: RTLSDR
+  sdrs:
+    - device_idx: "0"
   min_freq: 400.05
   max_freq: 406.0
-  only_scan: []
-  never_scan: []
-  always_scan: []
-  rx_timeout: 180
-  sdr_device_idx: "0"
-  sdr_gain: -1
-  sdr_ppm: 0
-  sdr_bias: false
+  always_decode: []
+  sondehub_enabled: true
   mqtt_enabled: true
-  mqtt_topic_prefix: sonde/
+  email:
+    enabled: false
+  apprise:
+    enabled: false
   web_control: false
   debug_logging: false
   manual_config: false
+
 schema:
+  # Station
   callsign: str
-  latitude: float(-90,90)
-  longitude: float(-180,180)
-  altitude: int
-  antenna: str
-  upload_listener_position: bool
+  latitude: float(-90,90)?
+  longitude: float(-180,180)?
+  altitude: int?
+  antenna: str?
+  upload_listener_position: bool?
   sondehub_enabled: bool
+
+  # SDRs
+  sdr_type: list(RTLSDR|SpyServer|KA9Q)
+  sdrs:
+    - device_idx: str
+      gain: float(-1,60)?
+      ppm: int?
+      bias: bool?
+  sdr_hostname: str?
+  sdr_port: port?
+  sdr_quantity: int(1,32)?
+
+  # Scanning
   min_freq: float(1,2000)
   max_freq: float(1,2000)
   only_scan:
-    - float(1,2000)
+    - float(1,2000)?
   never_scan:
-    - float(1,2000)
+    - float(1,2000)?
   always_scan:
-    - float(1,2000)
-  rx_timeout: int(10,3600)
-  sdr_device_idx: str
-  sdr_gain: float(-1,60)
-  sdr_ppm: int
-  sdr_bias: bool
+    - float(1,2000)?
+  always_decode:
+    - frequency: float(1,2000)
+      type: list(RS41|RS92|DFM|M10|M20|IMET|IMETWIDE|IMET5|MK2LMS|LMS6|MEISEI|MRZ|MTS01|WXR301)
+  exclude_types:
+    - list(DFM9|RS41|RS92|LMS6|IMET5|MK2LMS|M10|MEISEI|RD94RD41|MRZ|MTS01|CF6GTH|C34C50|WXR301|WXRPN9|IMET1AB|IMETafsk|IMET1RS|IMET4)?
+  rx_timeout: int(10,3600)?
+
+  # MQTT
   mqtt_enabled: bool
   mqtt_host: str?
   mqtt_port: port?
   mqtt_username: str?
   mqtt_password: password?
   mqtt_ssl: bool?
-  mqtt_topic_prefix: str
+  mqtt_topic_prefix: str?
+
+  # E-mail notifications
+  email:
+    enabled: bool
+    smtp_server: str?
+    smtp_port: port?
+    smtp_authentication: list(None|TLS|SSL)?
+    smtp_login: str?
+    smtp_password: password?
+    from: email?
+    launch_notifications: bool?
+    landing_notifications: bool?
+    encrypted_sonde_notifications: bool?
+    error_notifications: bool?
+    landing_range_threshold: int(0,1000)?
+    landing_altitude_threshold: int(0,40000)?
+  email_to:
+    - email?
+
+  # Apprise notifications (Telegram, Discord, ntfy, ...)
+  apprise:
+    enabled: bool
+    launch_notifications: bool?
+    landing_notifications: bool?
+    encrypted_sonde_notifications: bool?
+    error_notifications: bool?
+    landing_range_threshold: int(0,1000)?
+    landing_altitude_threshold: int(0,40000)?
+  apprise_urls:
+    - str?
+
+  # Web interface and misc
   web_control: bool
   web_password: password?
   debug_logging: bool

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.1.2
+
+- Optional settings are now really optional in the UI. Left empty, they keep the value from station.cfg.
+- Every multi-value setting from station.cfg is available in the UI:
+  - multiple RTL-SDRs (`sdrs`)
+  - `always_decode`
+  - `exclude_types`
+  - e-mail recipients (`email_to`)
+  - `apprise_urls`
+- Network SDR support: SpyServer and KA9Q (`sdr_type`, `sdr_hostname`, `sdr_port`, `sdr_quantity`)
+- New `email` and `apprise` notification groups
+- Breaking: the single-SDR options (`sdr_device_idx`, `sdr_gain`, `sdr_ppm`, `sdr_bias`) are replaced by the `sdrs` list.
+  Re-enter gain/ppm/bias there if you changed them.
+
 ## 1.9.1.1
 
 - New options: `only_scan`, `never_scan` and `always_scan` frequency lists, and `rx_timeout`
