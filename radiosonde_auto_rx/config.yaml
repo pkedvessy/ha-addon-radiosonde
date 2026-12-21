@@ -1,5 +1,5 @@
 name: Radiosonde auto_rx
-version: "1.9.1"
+version: "1.9.1.1"
 slug: radiosonde_auto_rx
 description: Automatically track and decode weather balloon radiosondes with an RTL-SDR, upload to SondeHub and publish to MQTT
 url: https://github.com/pkedvessy/ha-addon-radiosonde
@@ -29,6 +29,10 @@ options:
   sondehub_enabled: true
   min_freq: 400.05
   max_freq: 406.0
+  only_scan: []
+  never_scan: []
+  always_scan: []
+  rx_timeout: 180
   sdr_device_idx: "0"
   sdr_gain: -1
   sdr_ppm: 0
@@ -48,6 +52,13 @@ schema:
   sondehub_enabled: bool
   min_freq: float(1,2000)
   max_freq: float(1,2000)
+  only_scan:
+    - float(1,2000)
+  never_scan:
+    - float(1,2000)
+  always_scan:
+    - float(1,2000)
+  rx_timeout: int(10,3600)
   sdr_device_idx: str
   sdr_gain: float(-1,60)
   sdr_ppm: int

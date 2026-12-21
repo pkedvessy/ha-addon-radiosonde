@@ -26,6 +26,18 @@ configuration:
   max_freq:
     name: Maximum search frequency (MHz)
     description: Europe 406.0, Australia 403.0, New Zealand 404.0.
+  only_scan:
+    name: Only scan these frequencies (MHz)
+    description: If set, auto_rx scans only these frequencies and skips the peak search, e.g. 402.5. Leave empty for normal scanning.
+  never_scan:
+    name: Never scan these frequencies (MHz)
+    description: Frequencies dropped from the detected peaks, for known spurs or interference.
+  always_scan:
+    name: Always scan these frequencies (MHz)
+    description: Checked at the start of every scan run, e.g. your local launch site's usual frequency. Other frequencies are still searched.
+  rx_timeout:
+    name: Receive timeout (s)
+    description: Seconds without valid data before a decoder stops and scanning resumes.
   sdr_device_idx:
     name: RTL-SDR device index / serial
     description: 0 for a single dongle. Use the serial number if several dongles are connected.

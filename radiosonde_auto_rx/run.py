@@ -126,6 +126,12 @@ def apply_options(cfg, opts):
     set_opt(cfg, "sdr_1", "bias", opts["sdr_bias"])
     set_opt(cfg, "search_params", "min_freq", opts["min_freq"])
     set_opt(cfg, "search_params", "max_freq", opts["max_freq"])
+    set_opt(cfg, "search_params", "rx_timeout", opts.get("rx_timeout", 180))
+    for key in ("only_scan", "never_scan", "always_scan"):
+        freqs = [float(f) for f in opts.get(key) or []]
+        set_opt(cfg, "search_params", key, json.dumps(freqs))
+    if opts.get("only_scan"):
+        log(f"only_scan is set: the peak search is skipped, scanning only {opts['only_scan']} MHz.")
 
     # --- Web interface ----------------------------------------------------
     set_opt(cfg, "web", "web_host", "0.0.0.0")

@@ -29,7 +29,7 @@ jobs:
           cat > data/options.json <<'EOF'
           {"callsign":"CI_TEST","latitude":46.25,"longitude":20.15,"altitude":80,
            "antenna":"test","upload_listener_position":false,"sondehub_enabled":false,
-           "min_freq":400.05,"max_freq":406.0,"sdr_device_idx":"0","sdr_gain":-1,
+           "min_freq":400.05,"max_freq":406.0,"only_scan":[],"never_scan":[401.0],"always_scan":[402.7],"rx_timeout":120,"sdr_device_idx":"0","sdr_gain":-1,
            "sdr_ppm":0,"sdr_bias":false,"mqtt_enabled":false,"mqtt_topic_prefix":"sonde/",
            "web_control":false,"debug_logging":false,"manual_config":false}
           EOF
@@ -37,3 +37,4 @@ jobs:
           timeout 90 docker run --rm -v "$PWD/data:/data" -v "$PWD/cfg:/config" radiosonde-addon-test || true
           grep -q "uploader_callsign = CI_TEST" data/station.cfg
           grep -q "max_freq = 406.0" data/station.cfg
+          grep -q "never_scan = \[401.0\]" data/station.cfg

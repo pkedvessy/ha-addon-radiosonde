@@ -17,7 +17,11 @@ You don't need to blacklist the DVB-T kernel driver. The bundled librtlsdr detac
 1. Set **Callsign** to something unique. The add-on won't start while it's `CHANGEME`.
 2. Leave **Latitude/Longitude** at `0` to use your Home Assistant home location, or enter the antenna's position.
 3. Check the search range. The defaults, 400.05–406 MHz, suit Europe.
-4. Start the add-on and click **Open Web UI**.
+4. Optionally tune scanning with the frequency lists (values in MHz, for example `402.5`):
+   - **always_scan**: frequencies checked first on every scan run, such as your nearest launch site's usual frequency.
+   - **never_scan**: frequencies to ignore, for known local spurs or interference.
+   - **only_scan**: if set, auto_rx scans only these frequencies and skips the peak search entirely.
+5. Start the add-on and click **Open Web UI**.
 
 ## Configuration files and logs
 
@@ -25,7 +29,8 @@ On first start the add-on copies the upstream example to `station.cfg` in its co
 (`/addon_configs/<repo>_radiosonde_auto_rx/` through the File editor, Samba or SSH).
 
 - **Normal mode:** the options from the add-on UI are applied on top of that file at every start.
-  You can edit the file for anything the UI doesn't cover, such as APRS, email or rotator settings.
+  Settings that are in the UI (including the scan lists, even when empty) always overwrite the
+  matching keys in the file. You can edit the file for anything the UI doesn't cover, such as APRS, email or rotator settings.
 - **Manual mode** (`manual_config: true`): the file is used exactly as written. Use this for
   several SDRs, SpyServer or KA9Q backends.
 
