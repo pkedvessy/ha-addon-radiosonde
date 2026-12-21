@@ -1,0 +1,43 @@
+# Home Assistant Ingress -> auto_rx web interface.
+# __INGRESS_PORT__ is replaced by run.py with the port Supervisor assigned.
+worker_processes 1;
+pid /run/nginx-ingress.pid;
+error_log /dev/stderr error;
+
+events {
+    worker_connections 256;
+}
+
+http {
+    access_log off;
+
+    map $http_upgrade $connection_upgrade {
+        default upgrade;
+        ''      close;
+    }
+
+    server {
+        listen __INGRESS_PORT__;
+
+        # Only the Home Assistant Ingress gateway may use this port.
+        allow 172.30.32.2;
+        deny all;
+
+        location / {
+            proxy_pass http://127.0.0.1:5000;
+            proxy_http_version 1.1;
+
+            # socket.io websocket upgrade
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+
+            # auto_rx runs Flask behind werkzeug's ProxyFix(x_prefix=1), so the
+            # Ingress path becomes the URL prefix for static files and socket.io.
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-Prefix $http_x_ingress_path;
+
+            proxy_buffering off;
+            proxy_read_timeout 1h;
+        }
+    }
+}

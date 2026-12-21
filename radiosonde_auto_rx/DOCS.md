@@ -16,7 +16,8 @@ You don't need to blacklist the DVB-T kernel driver. The bundled librtlsdr detac
 
 1. Set **Callsign** to something unique. The add-on won't start while it's `CHANGEME`.
 2. Check the search range. The defaults, 400.05–406 MHz, suit Europe.
-3. Start the add-on and click **Open Web UI**.
+3. Start the add-on and click **Open Web UI**. To keep it one click away, turn on **Show in sidebar**
+   on the add-on's Info tab and it appears as **Radiosonde** in the Home Assistant sidebar.
 
 Everything else is optional. To see the optional settings, turn on **Show unused optional configuration options**
 at the bottom of the Configuration tab. If latitude and longitude are empty, the add-on uses
@@ -79,7 +80,14 @@ mqtt:
 
 Or you can build an automation with an MQTT trigger on `sonde/#` that notifies you when a sonde comes down near you.
 
-## Network
+## Web interface and network
+
+The auto_rx web interface is available in two ways:
+
+- **Inside Home Assistant (Ingress):** use **Open Web UI**, or the sidebar entry if **Show in sidebar** is on.
+  This works remotely too (Nabu Casa, your own reverse proxy) and uses your Home Assistant login.
+- **Directly on port 5000:** `http://<home-assistant-ip>:5000/`, e.g. for other devices on your LAN.
+  This port has no login, so don't forward it to the internet. If you turn on `web_control`, that password is sent in clear text.
 
 The add-on uses host networking. Without it, auto_rx's UDP broadcasts (OziPlotter and ChaseMapper payload summaries on port 55673)
-wouldn't reach the LAN. The web interface listens on port 5000.
+wouldn't reach the LAN.

@@ -23,6 +23,10 @@ jobs:
         run: |
           BASE=$(grep 'amd64:' radiosonde_auto_rx/build.yaml | head -1 | awk '{print $2}')
           docker build --build-arg BUILD_FROM="$BASE" -t radiosonde-addon-test radiosonde_auto_rx
+      - name: Check the Ingress nginx config
+        run: |
+          docker run --rm --entrypoint sh radiosonde-addon-test -c \
+            "sed s/__INGRESS_PORT__/8099/ /etc/nginx/ingress.conf.template > /tmp/i.conf && nginx -t -c /tmp/i.conf"
       - name: Smoke test the launcher
         run: |
           mkdir -p data cfg

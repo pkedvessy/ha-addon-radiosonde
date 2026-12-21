@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1.4
+
+- The web interface opens inside Home Assistant (Ingress), including remote access, and can be added to the
+  sidebar with **Show in sidebar**. Direct access on port 5000 still works.
+
 ## 1.9.1.3
 
 - Fix: `only_scan`, `never_scan` and `always_scan` showed a single number box in the UI, because the

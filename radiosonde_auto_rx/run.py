@@ -7,6 +7,7 @@ base file (/config/station.cfg), then replaces itself with auto_rx.
 import json
 import os
 import shutil
+import subprocess
 import sys
 import urllib.request
 from configparser import RawConfigParser
@@ -15,6 +16,8 @@ OPTIONS_FILE = "/data/options.json"
 EXAMPLE_CFG = "/opt/auto_rx/station.cfg.example"
 BASE_CFG = "/config/station.cfg"  # visible as addon_configs/<slug>/station.cfg
 RUNTIME_CFG = "/data/station.cfg"
+NGINX_TEMPLATE = "/etc/nginx/ingress.conf.template"
+NGINX_CONF = "/etc/nginx/ingress.conf"
 LOG_DIR = "/config/log/"
 AUTO_RX_DIR = "/opt/auto_rx"
 
@@ -85,9 +88,29 @@ def main():
     if opts.get("debug_logging"):
         args.append("-v")
 
+    start_ingress()
+
     log("Starting auto_rx ...")
     os.chdir(AUTO_RX_DIR)  # auto_rx calls its decoders with relative paths
     os.execvp(args[0], args)
+
+
+def start_ingress():
+    """Start nginx on the Ingress port Supervisor assigned to this add-on."""
+    info = supervisor_get("/addons/self/info") or supervisor_get("/apps/self/info") or {}
+    port = info.get("ingress_port")
+    if not port:
+        log("WARNING: no Ingress port from Supervisor; the sidebar/Ingress UI is unavailable. Port 5000 still works.")
+        return
+    with open(NGINX_TEMPLATE, encoding="utf-8") as fh:
+        conf = fh.read().replace("__INGRESS_PORT__", str(port))
+    with open(NGINX_CONF, "w", encoding="utf-8") as fh:
+        fh.write(conf)
+    result = subprocess.run(["nginx", "-c", NGINX_CONF], capture_output=True, text=True)
+    if result.returncode != 0:
+        log(f"WARNING: nginx failed to start, Ingress UI unavailable: {result.stderr.strip()}")
+        return
+    log(f"Ingress UI available (nginx on port {port}).")
 
 
 def present(value):
