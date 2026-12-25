@@ -10,7 +10,8 @@ It scans for weather balloon radiosondes with an RTL-SDR, decodes them, uploads 
 - A 400–406 MHz antenna. A simple 1/4-wave ground plane works well when it's mounted high with a clear view of the sky.
 - Each dongle can only be used by one program. If you also run rtl_433, give each program its own dongle.
 
-You don't need to blacklist the DVB-T kernel driver. The bundled librtlsdr detaches it automatically.
+You don't need to blacklist the DVB-T kernel driver. The add-on's librtlsdr detaches it the first time
+the dongle is used and never hands the dongle back to it.
 
 ## Setup
 
@@ -91,3 +92,20 @@ The auto_rx web interface is available in two ways:
 
 The add-on uses host networking. Without it, auto_rx's UDP broadcasts (OziPlotter and ChaseMapper payload summaries on port 55673)
 wouldn't reach the LAN.
+
+## Troubleshooting
+
+### The RTL-SDR disappears until the host is powered off
+
+If `lsusb` no longer lists the dongle and only a full power-off brings it back (a reboot doesn't cut USB
+power on a Raspberry Pi), the dongle has locked up. Check the host's kernel log
+(**Settings → System → Logs → Kernel**) for `error -71` or `hub_ext_port_status failed`.
+
+- Versions before 1.9.1.7 handed the dongle back to the DVB-T TV driver after every scan, which made
+  lock-ups much more likely. Update first.
+- To keep the TV driver away from the dongle completely, even during boot, add
+  `modprobe.blacklist=dvb_usb_rtl28xxu` to the end of the single line in `cmdline.txt` on the boot partition
+  (on Home Assistant OS for Raspberry Pi, the `hassos-boot` partition), then power-cycle.
+- A bias-tee powered LNA adds to the dongle's current draw. If problems remain, use a powered USB hub, or
+  power the LNA separately and turn the bias tee off.
+- Keep the dongle away from other USB devices and the Pi with a short extension cable; RTL-SDR dongles run hot.

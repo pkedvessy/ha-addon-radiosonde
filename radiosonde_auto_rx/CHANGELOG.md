@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1.7
+
+- Fix: the RTL-SDR could lock up and drop off the USB bus until the host was fully powered off.
+  Home Assistant OS loads the DVB-T TV driver for RTL-SDR dongles, and librtlsdr handed the dongle back to it
+  after every scan and decode. The TV driver then re-initialised the dongle each time, bias tee included.
+  librtlsdr is now built so the TV driver is detached once and never re-attached.
+
 ## 1.9.1.6
 
 - Fix: map tiles showed "Access blocked" (HTTP 403) in the Home Assistant web UI. Home Assistant sends

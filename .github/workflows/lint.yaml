@@ -23,6 +23,15 @@ jobs:
         run: |
           BASE=$(grep 'amd64:' radiosonde_auto_rx/build.yaml | head -1 | awk '{print $2}')
           docker build --build-arg BUILD_FROM="$BASE" -t radiosonde-addon-test radiosonde_auto_rx
+      - name: Check librtlsdr never re-attaches the DVB-T driver
+        run: |
+          docker run --rm --entrypoint sh radiosonde-addon-test -c '
+            set -e
+            lib=$(ls /usr/local/lib/librtlsdr.so.* | head -1)
+            strings "$lib" | grep -q "Detached kernel driver"
+            ! strings "$lib" | grep -q "Reattached kernel driver"
+            rtl_test -h 2>&1 | head -1 || true
+            echo "librtlsdr OK: $lib"'
       - name: Check the Ingress nginx config
         run: |
           docker run --rm --entrypoint sh radiosonde-addon-test -c \
