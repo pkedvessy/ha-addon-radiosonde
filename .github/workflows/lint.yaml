@@ -27,10 +27,11 @@ jobs:
         run: |
           docker run --rm --entrypoint sh radiosonde-addon-test -c '
             set -e
+            ls -l /usr/local/lib/librtlsdr* /usr/local/bin/rtl_power
             lib=$(ls /usr/local/lib/librtlsdr.so.* | head -1)
-            strings "$lib" | grep -q "Detached kernel driver"
-            ! strings "$lib" | grep -q "Reattached kernel driver"
-            rtl_test -h 2>&1 | head -1 || true
+            grep -aq "Detached kernel driver" "$lib"
+            if grep -aq "Reattached kernel driver" "$lib"; then echo "librtlsdr still re-attaches"; exit 1; fi
+            ldd /usr/local/bin/rtl_power | grep librtlsdr
             echo "librtlsdr OK: $lib"'
       - name: Check the Ingress nginx config
         run: |
